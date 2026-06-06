@@ -6,7 +6,7 @@ import {
   generationsTable,
   VIRAL_SCORE_WEIGHTS,
 } from "@workspace/db";
-import { openai, SYSTEM_PROMPT } from "../lib/openai";
+import { requireOpenAI, SYSTEM_PROMPT } from "../lib/openai";
 
 const router: IRouter = Router();
 
@@ -52,7 +52,7 @@ Return ONLY valid JSON with this exact structure (no markdown):
 
 Score each component 0-100. Be specific and actionable in your analysis.`;
 
-  const completion = await openai.chat.completions.create({
+  const completion = await requireOpenAI().chat.completions.create({
     model: "gpt-4o-mini",
     max_tokens: 1000,
     messages: [

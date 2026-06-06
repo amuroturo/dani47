@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, generationsTable } from "@workspace/db";
 import { GenerateContentBody, AnalyzeContentBody } from "@workspace/api-zod";
-import { openai, SYSTEM_PROMPT } from "../lib/openai";
+import { requireOpenAI, SYSTEM_PROMPT } from "../lib/openai";
 
 const router: IRouter = Router();
 
@@ -54,7 +54,7 @@ Requirements:
 - All content optimized for ${platformLabel} algorithm`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await requireOpenAI().chat.completions.create({
       model: "gpt-4o-mini",
       max_tokens: 2000,
       messages: [
@@ -159,7 +159,7 @@ Requirements:
 - overallScore: 1-100 current content quality score`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await requireOpenAI().chat.completions.create({
       model: "gpt-4o-mini",
       max_tokens: 1000,
       messages: [

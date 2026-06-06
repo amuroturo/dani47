@@ -6,7 +6,7 @@ import {
   usersTable,
 } from "@workspace/db";
 import { requireAuth, getUserId } from "../middlewares/auth";
-import { openai, SYSTEM_PROMPT } from "../lib/openai";
+import { requireOpenAI, SYSTEM_PROMPT } from "../lib/openai";
 
 const router: IRouter = Router();
 
@@ -188,7 +188,7 @@ Requirements:
 - Mix content types: educational, entertaining, promotional, trending`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const completion = await requireOpenAI().chat.completions.create({
       model: "gpt-4o-mini",
       max_tokens: 4000,
       messages: [

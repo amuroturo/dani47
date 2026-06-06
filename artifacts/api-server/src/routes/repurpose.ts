@@ -8,7 +8,7 @@ import {
   REPURPOSE_TARGETS,
 } from "@workspace/db";
 import { requireAuth, getUserId } from "../middlewares/auth";
-import { openai, SYSTEM_PROMPT } from "../lib/openai";
+import { requireOpenAI, SYSTEM_PROMPT } from "../lib/openai";
 
 const router: IRouter = Router();
 
@@ -60,7 +60,7 @@ Requirements:
 - Facebook Post: conversational, community-focused, question CTA
 - X Thread: punchy, numbered tweets, thread-style with hook tweet`;
 
-  const completion = await openai.chat.completions.create({
+  const completion = await requireOpenAI().chat.completions.create({
     model: "gpt-4o-mini",
     max_tokens: 3000,
     messages: [
