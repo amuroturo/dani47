@@ -15,6 +15,12 @@ import History from "@/pages/History";
 import HistoryDetail from "@/pages/HistoryDetail";
 import Analyze from "@/pages/Analyze";
 import Settings from "@/pages/Settings";
+import Billing from "@/pages/Billing";
+import Templates from "@/pages/Templates";
+import TrendHunter from "@/pages/TrendHunter";
+import CompetitorAnalysis from "@/pages/CompetitorAnalysis";
+import ContentCalendar from "@/pages/ContentCalendar";
+import WorkspacePage from "@/pages/Workspace";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -209,6 +215,24 @@ function ClerkProviderWithRoutes() {
           </Route>
           <Route path="/settings">
             <ProtectedRoute component={Settings} />
+          </Route>
+          <Route path="/billing">
+            <ProtectedRoute component={Billing} />
+          </Route>
+          <Route path="/templates">
+            <ProtectedRoute component={Templates} />
+          </Route>
+          <Route path="/trends">
+            <ProtectedRoute component={TrendHunter} />
+          </Route>
+          <Route path="/competitor">
+            <ProtectedRoute component={CompetitorAnalysis} />
+          </Route>
+          <Route path="/calendar">
+            <ProtectedRoute component={ContentCalendar} />
+          </Route>
+          <Route path="/workspace">
+            <ProtectedRoute component={WorkspacePage} />
           </Route>
           
           <Route component={NotFound} />
