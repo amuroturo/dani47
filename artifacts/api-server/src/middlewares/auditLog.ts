@@ -13,7 +13,7 @@ export function auditLog(action: string, resource: string) {
         .values({
           action,
           resource,
-          resourceId: req.params.id ?? null,
+          resourceId: (typeof req.params.id === "string" ? req.params.id : null),
           details: JSON.stringify({
             method: req.method,
             path: req.path,
