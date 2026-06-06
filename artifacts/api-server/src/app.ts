@@ -10,6 +10,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { apiRateLimiter } from "./middlewares/rateLimiter";
 
 const app: Express = express();
 
@@ -48,6 +49,6 @@ app.use(
   })),
 );
 
-app.use("/api", router);
+app.use("/api", apiRateLimiter, router);
 
 export default app;
