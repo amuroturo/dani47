@@ -7,7 +7,7 @@ import {
   usersTable,
 } from "@workspace/db";
 import { requireAuth, getUserId } from "../middlewares/auth";
-import { openai, SYSTEM_PROMPT } from "../lib/openai";
+import { requireOpenAI, SYSTEM_PROMPT } from "../lib/openai";
 
 const router: IRouter = Router();
 
@@ -44,7 +44,7 @@ Requirements:
 - hooks: 5-10 attention-grabbing hooks creators can use
 - hashtags: 10-15 trending hashtags (without # prefix)`;
 
-  const completion = await openai.chat.completions.create({
+  const completion = await requireOpenAI().chat.completions.create({
     model: "gpt-4o-mini",
     max_tokens: 2000,
     messages: [
