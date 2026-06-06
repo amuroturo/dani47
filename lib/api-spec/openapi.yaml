@@ -1,0 +1,445 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: ViralContent AI Studio API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: generations
+    description: Content generation operations
+  - name: history
+    description: Generation history operations
+  - name: stats
+    description: Dashboard statistics
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /generate:
+    post:
+      operationId: generateContent
+      tags: [generations]
+      summary: Generate viral content from a user description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateInput"
+      responses:
+        "200":
+          description: Generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedContent"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /history:
+    get:
+      operationId: listHistory
+      tags: [history]
+      summary: List all saved generations for current user
+      parameters:
+        - name: platform
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: style
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of saved generations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GenerationRecord"
+
+  /history/{id}:
+    get:
+      operationId: getGeneration
+      tags: [history]
+      summary: Get a specific generation by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Generation record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationRecord"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    patch:
+      operationId: updateGeneration
+      tags: [history]
+      summary: Update (edit) a saved generation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerationUpdate"
+      responses:
+        "200":
+          description: Updated generation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationRecord"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteGeneration
+      tags: [history]
+      summary: Delete a saved generation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /history/{id}/duplicate:
+    post:
+      operationId: duplicateGeneration
+      tags: [history]
+      summary: Duplicate a saved generation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Duplicated generation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationRecord"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get dashboard statistics for the current user
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /analyze:
+    post:
+      operationId: analyzeContent
+      tags: [generations]
+      summary: Analyze uploaded content and suggest improvements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeInput"
+      responses:
+        "200":
+          description: Content analysis and suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentAnalysis"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    GenerateInput:
+      type: object
+      required: [idea, platform, style]
+      properties:
+        idea:
+          type: string
+          description: The video idea or description
+        platform:
+          type: string
+          enum: [tiktok, instagram, youtube]
+          description: Target platform
+        style:
+          type: string
+          enum: [viral, educational, storytelling, motivational, promotional]
+          description: Video style
+        targetAudience:
+          type: ["string", "null"]
+          description: Optional target audience description
+        userId:
+          type: ["string", "null"]
+          description: Optional Clerk user ID for saving to history
+
+    Scene:
+      type: object
+      required: [sceneNumber, visualDescription, cameraStyle, stockKeywords]
+      properties:
+        sceneNumber:
+          type: integer
+        visualDescription:
+          type: string
+        cameraStyle:
+          type: string
+        stockKeywords:
+          type: array
+          items:
+            type: string
+
+    GeneratedContent:
+      type: object
+      required: [hook, videoIdea, script, scenes, caption, hashtags, viralScore, id]
+      properties:
+        id:
+          type: integer
+          description: Saved generation ID
+        hook:
+          type: string
+          description: Viral hook (first 1-3 seconds)
+        videoIdea:
+          type: string
+          description: Clear video concept
+        script:
+          type: string
+          description: Full narration script (90 seconds max)
+        scenes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Scene"
+        caption:
+          type: string
+          description: Engagement-optimized caption
+        hashtags:
+          type: array
+          items:
+            type: string
+        viralScore:
+          type: integer
+          description: AI-generated viral score 1-100
+        platform:
+          type: string
+        style:
+          type: string
+        idea:
+          type: string
+
+    GenerationRecord:
+      type: object
+      required: [id, idea, platform, style, hook, videoIdea, script, scenes, caption, hashtags, viralScore, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["string", "null"]
+        idea:
+          type: string
+        platform:
+          type: string
+        style:
+          type: string
+        targetAudience:
+          type: ["string", "null"]
+        hook:
+          type: string
+        videoIdea:
+          type: string
+        script:
+          type: string
+        scenes:
+          description: JSON array of scenes
+          type: string
+        caption:
+          type: string
+        hashtags:
+          description: JSON array of hashtags
+          type: string
+        viralScore:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    GenerationUpdate:
+      type: object
+      properties:
+        hook:
+          type: string
+        videoIdea:
+          type: string
+        script:
+          type: string
+        scenes:
+          type: string
+        caption:
+          type: string
+        hashtags:
+          type: string
+
+    DashboardStats:
+      type: object
+      required: [totalGenerations, avgViralScore, platformBreakdown, styleBreakdown, recentGenerations, topViralScore]
+      properties:
+        totalGenerations:
+          type: integer
+        avgViralScore:
+          type: ["number", "null"]
+        topViralScore:
+          type: ["integer", "null"]
+        platformBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformCount"
+        styleBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleCount"
+        recentGenerations:
+          type: array
+          items:
+            $ref: "#/components/schemas/GenerationRecord"
+
+    PlatformCount:
+      type: object
+      required: [platform, count]
+      properties:
+        platform:
+          type: string
+        count:
+          type: integer
+
+    StyleCount:
+      type: object
+      required: [style, count]
+      properties:
+        style:
+          type: string
+        count:
+          type: integer
+
+    AnalyzeInput:
+      type: object
+      required: [description]
+      properties:
+        description:
+          type: string
+          description: Description of the existing content to analyze
+        platform:
+          type: ["string", "null"]
+        currentCaption:
+          type: ["string", "null"]
+        currentHook:
+          type: ["string", "null"]
+
+    ContentAnalysis:
+      type: object
+      required: [betterHook, betterCaption, editingIdeas, trendingImprovements, overallScore]
+      properties:
+        betterHook:
+          type: string
+        betterCaption:
+          type: string
+        editingIdeas:
+          type: array
+          items:
+            type: string
+        trendingImprovements:
+          type: array
+          items:
+            type: string
+        overallScore:
+          type: integer
