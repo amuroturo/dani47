@@ -1,6 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
-import { Home, LayoutDashboard, Wand2, History, LineChart, Settings, LogOut, Menu } from "lucide-react";
+import { LayoutDashboard, Wand2, History, LineChart, Settings, LogOut, Menu, CreditCard, Users, FileText, TrendingUp, Target, Calendar, Repeat2 } from "lucide-react";
+import { NotificationsCenter } from "@/components/NotificationsCenter";
+import { CreditsDisplay } from "@/components/CreditsDisplay";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -11,6 +13,19 @@ const navItems = [
   { href: "/generate", label: "Studio", icon: Wand2 },
   { href: "/history", label: "History", icon: History },
   { href: "/analyze", label: "Analyze", icon: LineChart },
+];
+
+const toolsNavItems = [
+  { href: "/templates", label: "Templates", icon: FileText },
+  { href: "/trends", label: "Trend Hunter", icon: TrendingUp },
+  { href: "/competitor", label: "Competitor Analysis", icon: Target },
+  { href: "/calendar", label: "Content Calendar", icon: Calendar },
+  { href: "/repurpose", label: "Repurpose", icon: Repeat2 },
+];
+
+const manageNavItems = [
+  { href: "/billing", label: "Billing", icon: CreditCard },
+  { href: "/workspace", label: "Workspace", icon: Users },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -34,8 +49,33 @@ export function Shell({ children }: { children: React.ReactNode }) {
           );
         })}
       </div>
-      <div className="mt-8 space-y-1">
-        <div className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Preferences</div>
+      <div className="mt-6 space-y-1">
+        <div className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Tools</div>
+        {toolsNavItems.map((item) => {
+          const isActive = location === item.href || location.startsWith(`${item.href}/`);
+          return (
+            <Link key={item.href} href={item.href}>
+              <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+      <div className="mt-6 space-y-1">
+        <div className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Manage</div>
+        {manageNavItems.map((item) => {
+          const isActive = location === item.href || location.startsWith(`${item.href}/`);
+          return (
+            <Link key={item.href} href={item.href}>
+              <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
         <Link href="/settings">
           <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${location === "/settings" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
             <Settings className="h-4 w-4" />
@@ -123,6 +163,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="flex items-center justify-end gap-2 px-4 py-2 border-b bg-card md:flex hidden">
+          <CreditsDisplay />
+          <NotificationsCenter />
+        </div>
         {children}
       </main>
     </div>
