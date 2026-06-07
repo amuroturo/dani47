@@ -1,3 +1,4 @@
+import path from "path";
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -50,5 +51,15 @@ app.use(
 );
 
 app.use("/api", apiRateLimiter, router);
+
+// Serve frontend static files in production
+const frontendDist = path.resolve(
+  import.meta.dirname,
+  "../../viralcontent/dist/public",
+);
+app.use(express.static(frontendDist));
+app.get("/{*splat}", (_req, res) => {
+  res.sendFile(path.join(frontendDist, "index.html"));
+});
 
 export default app;
