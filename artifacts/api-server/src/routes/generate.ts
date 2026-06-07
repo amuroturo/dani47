@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { getAuth } from "@clerk/express";
 import { db, generationsTable } from "@workspace/db";
 import { GenerateContentBody, AnalyzeContentBody } from "@workspace/api-zod";
 import { requireOpenAI, SYSTEM_PROMPT } from "../lib/openai";
@@ -13,6 +14,8 @@ router.post("/generate", async (req, res): Promise<void> => {
   }
 
   const { idea, platform, style, targetAudience, userId } = parsed.data;
+  // Prefer the authenticated Clerk user so generations are scoped per-user.
+  const ownerId = getAuth(req)?.userId ?? userId ?? null;
 
   const platformLabel =
     platform === "tiktok"
@@ -94,7 +97,7 @@ Requirements:
     const [saved] = await db
       .insert(generationsTable)
       .values({
-        userId: userId ?? null,
+        userId: ownerId,
         idea,
         platform,
         style,

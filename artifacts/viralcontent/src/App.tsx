@@ -1,29 +1,79 @@
-import { useEffect, useRef } from "react";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
+import { Suspense, lazy, useEffect, useRef } from "react";
+import { ClerkProvider, SignIn, SignUp, Show, useClerk, useAuth, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import Landing from "@/pages/Landing";
-import Dashboard from "@/pages/Dashboard";
-import Generate from "@/pages/Generate";
-import History from "@/pages/History";
-import HistoryDetail from "@/pages/HistoryDetail";
-import Analyze from "@/pages/Analyze";
-import Settings from "@/pages/Settings";
-import Billing from "@/pages/Billing";
-import Templates from "@/pages/Templates";
-import TrendHunter from "@/pages/TrendHunter";
-import CompetitorAnalysis from "@/pages/CompetitorAnalysis";
-import ContentCalendar from "@/pages/ContentCalendar";
-import WorkspacePage from "@/pages/Workspace";
-import NotFound from "@/pages/not-found";
+
+// Authenticated pages are code-split so the initial (landing) bundle stays small.
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Generate = lazy(() => import("@/pages/Generate"));
+const History = lazy(() => import("@/pages/History"));
+const HistoryDetail = lazy(() => import("@/pages/HistoryDetail"));
+const Analyze = lazy(() => import("@/pages/Analyze"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const Billing = lazy(() => import("@/pages/Billing"));
+const Templates = lazy(() => import("@/pages/Templates"));
+const TrendHunter = lazy(() => import("@/pages/TrendHunter"));
+const CompetitorAnalysis = lazy(() => import("@/pages/CompetitorAnalysis"));
+const ContentCalendar = lazy(() => import("@/pages/ContentCalendar"));
+const Repurpose = lazy(() => import("@/pages/Repurpose"));
+const WorkspacePage = lazy(() => import("@/pages/Workspace"));
+const NotFound = lazy(() => import("@/pages/not-found"));
 
 const queryClient = new QueryClient();
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[100dvh] w-full items-center justify-center bg-background">
+      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+    </div>
+  );
+}
+
+// Sync the signed-in Clerk user into the application database. The backend's
+// credit/billing/workspace features key off an internal users row that only
+// exists once this runs.
+function UserSync() {
+  const { isSignedIn, getToken } = useAuth();
+  const { user } = useUser();
+  const syncedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isSignedIn || !user) return;
+    if (syncedRef.current === user.id) return;
+    syncedRef.current = user.id;
+
+    void (async () => {
+      try {
+        const token = await getToken();
+        await fetch("/api/users/sync", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            email: user.primaryEmailAddress?.emailAddress,
+            name: user.fullName,
+            avatarUrl: user.imageUrl,
+          }),
+        });
+      } catch {
+        syncedRef.current = null;
+      }
+    })();
+  }, [isSignedIn, user, getToken]);
+
+  return null;
+}
 
 // Resolve key from host
 const clerkPubKey = publishableKeyFromHost(
@@ -193,6 +243,8 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
+        <UserSync />
+        <Suspense fallback={<RouteFallback />}>
         <Switch>
           <Route path="/" component={HomeRedirect} />
           <Route path="/sign-in/*?" component={SignInPage} />
@@ -231,12 +283,16 @@ function ClerkProviderWithRoutes() {
           <Route path="/calendar">
             <ProtectedRoute component={ContentCalendar} />
           </Route>
+          <Route path="/repurpose">
+            <ProtectedRoute component={Repurpose} />
+          </Route>
           <Route path="/workspace">
             <ProtectedRoute component={WorkspacePage} />
           </Route>
           
           <Route component={NotFound} />
         </Switch>
+        </Suspense>
       </QueryClientProvider>
     </ClerkProvider>
   );
