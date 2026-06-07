@@ -26,6 +26,11 @@ if (!basePath) {
   );
 }
 
+// In local development the frontend and API run as two processes, so proxy
+// /api requests to the API server. On Replit the platform router handles this.
+const apiProxyTarget =
+  process.env.API_PROXY_TARGET ?? "http://localhost:8080";
+
 export default defineConfig({
   base: basePath,
   plugins: [
@@ -63,6 +68,12 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
+    proxy: {
+      "/api": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+      },
+    },
     fs: {
       strict: true,
     },

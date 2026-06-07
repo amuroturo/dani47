@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import { LayoutDashboard, Wand2, History, LineChart, Settings, LogOut, Menu, CreditCard, Users, FileText, TrendingUp, Target, Calendar, Repeat2 } from "lucide-react";
@@ -32,56 +33,40 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { signOut } = useClerk();
   const { user } = useUser();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-  const NavLinks = () => (
+  const NavLink = ({ href, label, icon: Icon, onNavigate }: { href: string; label: string; icon: typeof LayoutDashboard; onNavigate?: () => void }) => {
+    const isActive = location === href || location.startsWith(`${href}/`);
+    return (
+      <Link key={href} href={href} onClick={onNavigate}>
+        <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+          <Icon className="h-4 w-4" />
+          {label}
+        </span>
+      </Link>
+    );
+  };
+
+  const NavLinks = ({ onNavigate }: { onNavigate?: () => void } = {}) => (
     <>
       <div className="space-y-1">
-        {navItems.map((item) => {
-          const isActive = location === item.href || location.startsWith(`${item.href}/`);
-          return (
-            <Link key={item.href} href={item.href}>
-              <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
+        {navItems.map((item) => (
+          <NavLink key={item.href} {...item} onNavigate={onNavigate} />
+        ))}
       </div>
       <div className="mt-6 space-y-1">
         <div className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Tools</div>
-        {toolsNavItems.map((item) => {
-          const isActive = location === item.href || location.startsWith(`${item.href}/`);
-          return (
-            <Link key={item.href} href={item.href}>
-              <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
+        {toolsNavItems.map((item) => (
+          <NavLink key={item.href} {...item} onNavigate={onNavigate} />
+        ))}
       </div>
       <div className="mt-6 space-y-1">
         <div className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Manage</div>
-        {manageNavItems.map((item) => {
-          const isActive = location === item.href || location.startsWith(`${item.href}/`);
-          return (
-            <Link key={item.href} href={item.href}>
-              <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
-        <Link href="/settings">
-          <span className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${location === "/settings" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
-            <Settings className="h-4 w-4" />
-            Settings
-          </span>
-        </Link>
+        {manageNavItems.map((item) => (
+          <NavLink key={item.href} {...item} onNavigate={onNavigate} />
+        ))}
+        <NavLink href="/settings" label="Settings" icon={Settings} onNavigate={onNavigate} />
       </div>
     </>
   );
@@ -90,7 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-[100dvh] w-full flex-col bg-background md:flex-row">
       {/* Mobile header */}
       <header className="flex h-14 items-center gap-4 border-b bg-card px-4 md:hidden">
-        <Sheet>
+        <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="shrink-0 md:hidden">
               <Menu className="h-5 w-5" />
@@ -105,7 +90,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
             <ScrollArea className="flex-1 px-4 py-4">
-              <NavLinks />
+              <NavLinks onNavigate={() => setMobileNavOpen(false)} />
             </ScrollArea>
             <div className="mt-auto border-t p-4 flex items-center justify-between">
               <div className="flex items-center gap-2 overflow-hidden">
@@ -123,11 +108,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </SheetContent>
         </Sheet>
-        <div className="w-full flex-1 flex justify-center">
-          <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-            <Wand2 className="h-5 w-5 text-primary" />
-            <span>ViralContent</span>
-          </Link>
+        <Link href="/dashboard" className="flex flex-1 items-center gap-2 font-semibold">
+          <Wand2 className="h-5 w-5 text-primary" />
+          <span>ViralContent</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <CreditsDisplay />
+          <NotificationsCenter />
         </div>
       </header>
 
@@ -163,7 +150,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        <div className="flex items-center justify-end gap-2 px-4 py-2 border-b bg-card md:flex hidden">
+        <div className="hidden items-center justify-end gap-2 px-4 py-2 border-b bg-card md:flex">
           <CreditsDisplay />
           <NotificationsCenter />
         </div>

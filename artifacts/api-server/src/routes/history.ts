@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql, type SQL } from "drizzle-orm";
 import { db, generationsTable } from "@workspace/db";
+import { requireAuth, getUserId } from "../middlewares/auth";
 import {
   GetGenerationParams,
   UpdateGenerationParams,
@@ -12,34 +13,35 @@ import {
 
 const router: IRouter = Router();
 
-router.get("/history", async (req, res): Promise<void> => {
+router.get("/history", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListHistoryQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
+  const userId = getUserId(req);
   const { platform, style, limit } = parsed.data;
 
-  let query = db
-    .select()
-    .from(generationsTable)
-    .orderBy(desc(generationsTable.createdAt))
-    .limit(limit ?? 50)
-    .$dynamic();
-
+  const filters: SQL[] = [eq(generationsTable.userId, userId)];
   if (platform) {
-    query = query.where(eq(generationsTable.platform, platform));
+    filters.push(eq(generationsTable.platform, platform));
   }
   if (style) {
-    query = query.where(eq(generationsTable.style, style));
+    filters.push(eq(generationsTable.style, style));
   }
 
-  const rows = await query;
+  const rows = await db
+    .select()
+    .from(generationsTable)
+    .where(and(...filters))
+    .orderBy(desc(generationsTable.createdAt))
+    .limit(limit ?? 50);
+
   res.json(rows);
 });
 
-router.get("/history/:id", async (req, res): Promise<void> => {
+router.get("/history/:id", requireAuth, async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = GetGenerationParams.safeParse({ id: parseInt(raw, 10) });
   if (!params.success) {
@@ -47,10 +49,13 @@ router.get("/history/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const userId = getUserId(req);
   const [row] = await db
     .select()
     .from(generationsTable)
-    .where(eq(generationsTable.id, params.data.id));
+    .where(
+      and(eq(generationsTable.id, params.data.id), eq(generationsTable.userId, userId)),
+    );
 
   if (!row) {
     res.status(404).json({ error: "Generation not found" });
@@ -60,7 +65,7 @@ router.get("/history/:id", async (req, res): Promise<void> => {
   res.json(row);
 });
 
-router.patch("/history/:id", async (req, res): Promise<void> => {
+router.patch("/history/:id", requireAuth, async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = UpdateGenerationParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
@@ -74,10 +79,13 @@ router.patch("/history/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const userId = getUserId(req);
   const [row] = await db
     .update(generationsTable)
     .set(body.data)
-    .where(eq(generationsTable.id, params.data.id))
+    .where(
+      and(eq(generationsTable.id, params.data.id), eq(generationsTable.userId, userId)),
+    )
     .returning();
 
   if (!row) {
@@ -88,7 +96,7 @@ router.patch("/history/:id", async (req, res): Promise<void> => {
   res.json(row);
 });
 
-router.delete("/history/:id", async (req, res): Promise<void> => {
+router.delete("/history/:id", requireAuth, async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = DeleteGenerationParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
@@ -96,9 +104,12 @@ router.delete("/history/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const userId = getUserId(req);
   const [row] = await db
     .delete(generationsTable)
-    .where(eq(generationsTable.id, params.data.id))
+    .where(
+      and(eq(generationsTable.id, params.data.id), eq(generationsTable.userId, userId)),
+    )
     .returning();
 
   if (!row) {
@@ -109,7 +120,7 @@ router.delete("/history/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
-router.post("/history/:id/duplicate", async (req, res): Promise<void> => {
+router.post("/history/:id/duplicate", requireAuth, async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = DuplicateGenerationParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
@@ -117,10 +128,13 @@ router.post("/history/:id/duplicate", async (req, res): Promise<void> => {
     return;
   }
 
+  const userId = getUserId(req);
   const [original] = await db
     .select()
     .from(generationsTable)
-    .where(eq(generationsTable.id, params.data.id));
+    .where(
+      and(eq(generationsTable.id, params.data.id), eq(generationsTable.userId, userId)),
+    );
 
   if (!original) {
     res.status(404).json({ error: "Generation not found" });
@@ -148,22 +162,28 @@ router.post("/history/:id/duplicate", async (req, res): Promise<void> => {
   res.status(201).json(copy);
 });
 
-router.get("/stats", async (req, res): Promise<void> => {
+router.get("/stats", requireAuth, async (req, res): Promise<void> => {
+  const userId = getUserId(req);
+  const ownerFilter = eq(generationsTable.userId, userId);
+
   const totalResult = await db
     .select({ count: sql<number>`count(*)::int` })
-    .from(generationsTable);
+    .from(generationsTable)
+    .where(ownerFilter);
 
   const totalGenerations = totalResult[0]?.count ?? 0;
 
   const avgResult = await db
     .select({ avg: sql<number>`avg(viral_score)::numeric(5,2)` })
-    .from(generationsTable);
+    .from(generationsTable)
+    .where(ownerFilter);
 
   const avgViralScore = avgResult[0]?.avg ? Number(avgResult[0].avg) : null;
 
   const topResult = await db
     .select({ max: sql<number>`max(viral_score)::int` })
-    .from(generationsTable);
+    .from(generationsTable)
+    .where(ownerFilter);
 
   const topViralScore = topResult[0]?.max ?? null;
 
@@ -173,6 +193,7 @@ router.get("/stats", async (req, res): Promise<void> => {
       count: sql<number>`count(*)::int`,
     })
     .from(generationsTable)
+    .where(ownerFilter)
     .groupBy(generationsTable.platform);
 
   const styleRows = await db
@@ -181,11 +202,13 @@ router.get("/stats", async (req, res): Promise<void> => {
       count: sql<number>`count(*)::int`,
     })
     .from(generationsTable)
+    .where(ownerFilter)
     .groupBy(generationsTable.style);
 
   const recentRows = await db
     .select()
     .from(generationsTable)
+    .where(ownerFilter)
     .orderBy(desc(generationsTable.createdAt))
     .limit(5);
 
